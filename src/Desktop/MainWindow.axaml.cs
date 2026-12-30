@@ -7,20 +7,32 @@ namespace LabWork;
 
 public partial class MainWindow : Window
 {
+    private readonly Func<Task<string?>> chooseFolder;
     private CancellationTokenSource? active;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    public MainWindow(Func<Task<string?>>? chooseFolder)
     {
+        this.chooseFolder = chooseFolder ?? ChooseLocalFolderAsync;
         InitializeComponent();
         Closed += (_, _) => active?.Cancel();
+    }
+
+    private async Task<string?> ChooseLocalFolderAsync()
+    {
+        var selection = await StorageProvider.OpenFolderPickerAsync(new() { AllowMultiple = false });
+        if (selection.Count == 0) return null;
+        return selection[0].TryGetLocalPath()
+            ?? throw new InvalidOperationException("Выберите локальную папку.");
     }
 
     private async void PickFolder(object? sender, RoutedEventArgs e)
     {
         try
         {
-            var selection = await StorageProvider.OpenFolderPickerAsync(new() { AllowMultiple = false });
-            if (selection.Count > 0) Folder.Text = selection[0].TryGetLocalPath();
+            var path = await chooseFolder();
+            if (path != null) Folder.Text = path;
         }
         catch (Exception error)
         {

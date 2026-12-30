@@ -11,6 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Check free space before building
+        run: |
+          python3 - <<'PY'
+          import os, shutil, tempfile
+          for directory in (os.getcwd(), tempfile.gettempdir()):
+              free = shutil.disk_usage(directory).free
+              print(f"Space check — {free // 2**20} MiB available in {directory}")
+              if free < 2 * 2**30:
+                  raise SystemExit("Need 2 GiB free before building")
+          PY
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

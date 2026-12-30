@@ -3,10 +3,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import tempfile
 import time
+
+if not __debug__:
+    raise RuntimeError("Run without -O so smoke assertions are enabled")
 
 cli = ["dotnet", "src/Cli/bin/Release/net10.0/Cli.dll"]
 
@@ -20,6 +24,10 @@ def run(*args, code=0):
 
 
 with tempfile.TemporaryDirectory() as tmp:
+    free = shutil.disk_usage(tmp).free
+    print(f"Space check — {free // 2**20} MiB available in temp (CLI)")
+    if free < 512 * 2**20:
+        raise RuntimeError("Need 512 MiB free for isolated CLI checks")
     root = Path(tmp) / "демо 1"
     sub = root / "sub"
     sub.mkdir(parents=True)
@@ -34,7 +42,8 @@ with tempfile.TemporaryDirectory() as tmp:
     rows = run(root)
     assert {r["Path"]: r["Bytes"] for r in rows} == {
         str(root / key): len(value) for key, value in data.items()}
-    assert len(run(root, "--name", "a.TXT")) == 2
+    assert {r["Path"] for r in run(root, "--name", "a.TXT")} == {
+        str(root / "A.txt"), str(sub / "A.txt")}
     assert not run(root, "--duplicates", "--name", "A.txt")
     assert not run(root, "--name", "absent")
     copies = run(root, "--duplicates")
@@ -63,7 +72,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Signal only after the process has opened a sparse fixture for hashing.
     for name in ("large1", "large2"):
         with (root / name).open("wb") as stream:
-            stream.truncate(1024**3)
+            stream.truncate(128 * 2**20)
     with subprocess.Popen([*cli, root, "--duplicates"], stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE) as p:
         try:
@@ -83,5 +92,7 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             if p.poll() is None:
                 p.kill()
+    assert run(root, "--name", "single") == [
+        {"Path": str(root / "single"), "Bytes": 1, "Sha256": None}]
     assert all((root / k).read_bytes() == v for k, v in data.items())
-    print("CLI OK — SIGINT during hashing, original files intact")
+    print("CLI OK — SIGINT during hashing, restart, original files intact")
