@@ -40,7 +40,7 @@ try
 
     // Keep the real Browse handler. Only replace the system dialog.
     string? selection = folder.FullName;
-    var window = new MainWindow(() => Task.FromResult(selection));
+    var window = new MainWindow(() => Task.FromResult<string?>(selection));
     window.Show();
     var browse = window.FindControl<Button>("Browse")!;
     var path = window.FindControl<TextBox>("Folder")!;

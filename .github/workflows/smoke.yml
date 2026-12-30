@@ -21,12 +21,13 @@ jobs:
               if free < 2 * 2**30:
                   raise SystemExit("Need 2 GiB free before building")
           PY
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - run: dotnet --version
       - run: dotnet build FileFinder.slnx -c Release
       - run: python3 tests/smoke.py
       - run: dotnet run --project tests/WindowSmoke -c Release --no-build
