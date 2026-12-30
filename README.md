@@ -6,11 +6,12 @@ FileFinder перечисляет файлы выбранной папки и е
 
 ## Установка и запуск
 
-Установите [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10) и Git. Для первой сборки окна потребуется доступ к NuGet. Проверяемая платформа — Linux x64 с glibc и поддержкой statx. Для окна нужен графический сеанс.
+Установите [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10) и Git. Файл [global.json](global.json) выбирает последнюю установленную стабильную версию SDK 10.0.x. Для первой сборки окна потребуется доступ к NuGet. Проверяемая платформа — Linux x64 с glibc и поддержкой statx. Для окна нужен графический сеанс.
 
 ```bash
 git clone --branch prototype/filefinder-mvp https://github.com/ZeroFantom/FileFinder-Lab.git
 cd FileFinder-Lab
+dotnet --version
 dotnet build FileFinder.slnx -c Release
 dotnet run --project src/Desktop -c Release --no-build
 ```
