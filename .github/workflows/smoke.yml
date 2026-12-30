@@ -1,0 +1,22 @@
+name: FileFinder smoke
+on:
+  push:
+    branches: [master, prototype/filefinder-mvp]
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build FileFinder.slnx -c Release
+      - run: python3 tests/smoke.py
+      - run: dotnet run --project tests/WindowSmoke -c Release --no-build
